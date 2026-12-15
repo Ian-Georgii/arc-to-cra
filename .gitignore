@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# macOS
+.DS_Store
+
+# Anything the tool writes holds personal data. It belongs outside this folder.
+# These lines are a second guard in case a run folder ends up here by mistake.
+arc2cra-runs/
+arc-export/
+runs/
+work/
+backup/
+*.log
+*.sqlite
+*.sqlite-*
+*.db
+*.corrupt
+*.arc2cra-new
+
+# Tooling caches and editors
+.pytest_cache/
+.coverage
+*.egg-info/
+.venv/
+venv/
+.vscode/
+.idea/
+*.swp

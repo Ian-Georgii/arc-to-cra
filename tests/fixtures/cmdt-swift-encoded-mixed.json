@@ -1,0 +1,35 @@
+{
+  "commandUsage" : {
+    "big" : 9223372036854775807,
+    "closeTab" : -2,
+    "newTab" : 3
+  },
+  "queriesToSelected" : {
+    "10" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "9" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "B" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "Z" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "_x" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "a" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "a b" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "a-b" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "a10" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "a9" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "ab" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "c\b\f\u001b\u001f\u0000\r\n" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "éa" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "q\"\\\/\t\u0001" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "z" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "é" : "https:\/\/example.test\/p?q=é&x=\/y",
+    " k" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "！" : "https:\/\/example.test\/p?q=é&x=\/y",
+    "😀" : "https:\/\/example.test\/p?q=é&x=\/y"
+  },
+  "recentlySwitchedToTabs" : [
+    "D0000000-0000-0000-0000-000000000001",
+    [
+      "2026-09-25T03:33:20Z",
+      "2026-09-25T03:34:20Z"
+    ]
+  ]
+}
