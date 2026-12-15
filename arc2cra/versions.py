@@ -23,7 +23,11 @@ import plistlib
 from .errors import Unsupported
 
 #: Cra app versions this tool was tested with. Bump after re-running the suite and a rehearsal.
-TESTED_CRA_VERSIONS = ("0.1.71",)
+#: 1.0.0: Cra's source at tag v1.0.0 keeps every format the steps read and write as at v0.1.71 (the same
+#: engine, Chromium 159; the same ArchivedItem, RankingData, habit keys and JSONStore coder; TabData only
+#: gains an optional containerID). tests/test_cra_1_0.py pins those facts and runs every step on a synthetic
+#: folder in Cra 1.0.0's shape.
+TESTED_CRA_VERSIONS = ("0.1.71", "1.0.0")
 
 #: Chromium's History database at Chrome 159: meta.version and the highest last_compatible_version.
 HISTORY_SCHEMA_VERSION = 70

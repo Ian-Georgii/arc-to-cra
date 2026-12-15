@@ -12,7 +12,7 @@ undone.
 
 This is an unofficial tool. It is not affiliated with The Browser Company or Cra.
 
-Tested with Cra 0.1.71. Refuses safely on anything else. Updates are best effort; pull requests welcome.
+Tested with Cra 0.1.71 and 1.0.0. Refuses safely on anything else. Updates are best effort; pull requests welcome.
 
 ## What this is
 
@@ -299,9 +299,9 @@ it knows: `peek_links_to_other_sites`, `peek_on_shift_click`, `little_window_hot
 Two choices need you, because Arc's data cannot answer them:
 
 - `--blocker cra|ublock|both` is asked only when Cra's own ad blocking and uBlock Origin are both on.
-  `ublock` turns Cra's lists off, and only if uBlock Origin is on in every Cra profile. `cra` changes
-  nothing here: turn uBlock Origin off in Cra's Extensions settings yourself, because this tool never
-  touches extensions. `both` keeps both.
+  `ublock` turns Cra's lists off, and only if uBlock Origin is on in every Cra profile, tab containers
+  included. `cra` changes nothing here: turn uBlock Origin off in Cra's Extensions settings yourself,
+  because this tool never touches extensions. `both` keeps both.
 - `--channel new|stable` sets Cra's update channel. It is never asked. `new` (Cra's default) gets
   builds the day they are made. `stable` gets them only once they held up. The channel lives in
   macOS preferences, not in Cra's data folder. So the step reads and changes it only for Cra's usual
@@ -315,6 +315,8 @@ Shortcuts.
 
 Undo: `undo --last habits` puts back only the settings the run changed, and keeps other changes you
 made since. `undo --last habits --whole` puts back the whole file and the preferences as they were.
+If the run was before you updated to Cra 1.0, the file `--whole` puts back is from before 1.0, so
+Cra 1.0 turns "Open background tabs below the current tab" on again, once, as it did at the update.
 
 ### 5. undo
 
@@ -388,11 +390,11 @@ Arc is shutting down on 22 December 2026. Before then:
 
 | What | Tested | On anything else |
 |---|---|---|
-| Cra app | 0.1.71 | refuses (exit 3); `--allow-untested-versions` goes on |
+| Cra app | 0.1.71 and 1.0.0 | refuses (exit 3); `--allow-untested-versions` goes on |
 | Arc app | its last releases (Arc no longer changes) | recorded only; Arc's files are checked by their shape |
 | Chromium History schema (`meta` version) | 70 | refuses (exit 3); `--allow-untested-versions` goes on |
 | Chromium Favicons schema (`meta` version) | 9 | refuses (exit 3); `--allow-untested-versions` goes on |
-| `archive.json`, `commandbar.json`, `settings.json` | Cra 0.1.71's layout and reader rules | refuses, with no override |
+| `archive.json`, `commandbar.json`, `settings.json` | Cra 0.1.71 and 1.0.0 layout and reader rules | refuses, with no override |
 | Python | 3.9 (Apple's) to 3.15 | refuses below 3.8 |
 
 `--allow-untested-versions` only skips the version numbers above. The structural checks always

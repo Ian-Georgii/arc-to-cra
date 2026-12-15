@@ -9,17 +9,19 @@ Cra's 500-pick cap. commandUsage and recentlySwitchedToTabs pass through untouch
 Everything returned is counts, hashes and booleans: never a key, an address, a title, a domain or
 any other row content.
 
-What Cra's decoder accepts (Cra's MIT source, https://github.com/VictorKildahl/cra at tag v0.1.71):
-  - Type: RankingData, Packages/CraCore/Sources/CraCore/SidebarModel.swift:1368-1378. Synthesized Codable, no
-    custom init(from:), no extension: every one of the three keys is required.
+What Cra's decoder accepts (Cra's MIT source, https://github.com/VictorKildahl/cra at tags v0.1.71 and v1.0.0,
+where the type, the coder and the pick recording are the same):
+  - Type: RankingData, Packages/CraCore/Sources/CraCore/SidebarModel.swift:1360-1370 (1405-1415 at v1.0.0).
+    Synthesized Codable, no custom init(from:), no extension: every one of the three keys is required.
       recentlySwitchedToTabs: [UUID: [Date]]   queriesToSelected: [String: String]   commandUsage: [String: Int]
   - Coder: JSONStore in Sources/Cra/Services/Persistence.swift. Encoder outputFormatting [.prettyPrinted,
     .sortedKeys], dateEncodingStrategy .iso8601; decoder dateDecodingStrategy .iso8601. A file that fails to
-    decode is renamed <name>.corrupt and Cra starts with an empty RankingData (SidebarStore.swift:205).
+    decode is renamed <name>.corrupt and Cra starts with an empty RankingData (SidebarStore.swift:197, 205 at
+    v1.0.0).
   - A [UUID: [Date]] dictionary encodes as a flat [uuid, [dates], uuid, [dates], ...] array (UUID is not a
     String/Int key). Recorded fixture: Packages/CraCore/Tests/CraCoreTests/Fixtures/Model/recorded/commandbar.json.
   - Measured with a replica of RankingData and the same coder settings, compiled with swiftc (Swift 6.4,
-    macOS 27), on synthetic files:
+    macOS 27), on synthetic files (run again for v1.0.0, with the same results):
       fails: a missing key; recentlySwitchedToTabs as an object; an odd-length array; a non-UUID or dash-less
         UUID; a date with a space for T, no zone, date only, lowercase t/z, month 13, or a number; commandUsage
         true, 1.5, "1" or above Int64; a null or a number in queriesToSelected; a lone surrogate; a top-level array.
@@ -37,8 +39,9 @@ What Cra's decoder accepts (Cra's MIT source, https://github.com/VictorKildahl/c
     too), no trailing newline. This module writes exactly that form, so Cra's next save changes nothing but the
     pair order.
   - Keys: Cra records picks with query.lowercased().trimmingCharacters(in: .whitespaces)
-    (SidebarStore.swift:4280-4288). Measured: Swift's lowercased() maps each scalar on its own (no final-sigma
-    rule, unlike Python's str.lower()), and CharacterSet.whitespaces is U+0009, the 17 Zs code points and U+200B.
+    (SidebarStore.swift:4260-4268, 4326-4334 at v1.0.0). Measured: Swift's lowercased() maps each scalar on its
+    own (no final-sigma rule, unlike Python's str.lower()), and CharacterSet.whitespaces is U+0009, the 17 Zs code
+    points and U+200B.
   - Cap: recordQuerySelection removes keys.first (an arbitrary key; Swift dictionaries are unordered, so the pick
     just made can be the one removed) whenever a new pick takes the count past 500. Loading never trims. So a file
     over 500 keeps losing random picks; this never writes more than the cap (500), and never removes Cra's own.

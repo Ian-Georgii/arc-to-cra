@@ -11,13 +11,15 @@ returns counts.
 
 Everything returned is counts, hashes and key names: never a URL, a title or a space name.
 
-What it mirrors, in Cra's MIT source at v0.1.71 (https://github.com/VictorKildahl/cra, tag v0.1.71):
+What it mirrors, in Cra's MIT source (https://github.com/VictorKildahl/cra) at tags v0.1.71 and v1.0.0,
+where all of it is the same. Line numbers are v0.1.71's, with v1.0.0's after them where they differ.
   * selection   Sources/Cra/Services/Import/Importers.swift:368-394 (parse, newest 1,500 kept),
-                :804-817 (de-dup by exact URL against archive.json, computed once)
-  * new entry   Importers.swift:807-814, SidebarItem.tab and TabData.init
-                (Packages/CraCore/Sources/CraCore/SidebarModel.swift)
-  * spaces      Importers.swift:768-772 (first of orderedSpaces with the same title, ignoring case),
-                BlankWindow.spaceOrder
+                :804-817 (de-dup by exact URL against archive.json, computed once; 802-815 at v1.0.0)
+  * new entry   Importers.swift:807-814 (805-812 at v1.0.0), SidebarItem.tab and TabData.init
+                (Packages/CraCore/Sources/CraCore/SidebarModel.swift). v1.0.0's TabData adds an optional
+                containerID (a tab container); the importer sets none, and neither does this module.
+  * spaces      Importers.swift:768-772 (766-770 at v1.0.0; first of orderedSpaces with the same title,
+                ignoring case), BlankWindow.spaceOrder
   * icons       Importers.swift:655-679 (host key if absent, then the tab's own key),
                 FaviconKey.swift, FaviconCache.fileName
   * file format JSONStore (Sources/Cra/Services/Persistence.swift): JSONEncoder with
@@ -690,7 +692,7 @@ def _inside(path, folder):
 # ---------------------------------------------------------------------------------------------
 
 def new_entry(x, created_at, space_id):
-    """One ArchivedItem as Cra's importer makes it from an Arc entry (Importers.swift:807-814)."""
+    """One ArchivedItem as Cra's importer makes it from an Arc entry (Importers.swift:807-814, 805-812 at v1.0.0)."""
     item_id = derive_id(x["arc_id"], x["t"], x["url"])
     tab = {"url": x["url"], "savedURL": x["url"], "savedTitle": x["page"], "muted": False}
     host = url_host(x["url"])                 # TabData.init: faviconKey = URL(string: url)?.host
@@ -917,7 +919,7 @@ def build(arc_dir, cra_archive, cra_sidebar, cra_favicons_dir, out_dir, created_
         raise Refusal("an existing entry's bytes changed in the merge")
 
     report = {
-        "tool": "arc2cra archive build", "cra_source": "Cra 0.1.71",
+        "tool": "arc2cra archive build", "cra_source": "Cra 0.1.71, 1.0.0",
         "created_at_source": "Cra's own import" if import_created_at(newest, cra) == created_at else "given",
         "inputs": {"cra_archive_sha256": sha256(cra_raw), "cra_archive_bytes": len(cra_raw),
                    "cra_sidebar_sha256": sha256(cra_sidebar_raw), "arc_archive_sha256": sha256(arc_archive_raw),

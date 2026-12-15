@@ -52,7 +52,7 @@ still there.
 - python3, 3.9 or newer. Apple's `/usr/bin/python3` is enough. Nothing else to install.
 - Arc and Cra quit (Cmd-Q) while the tool runs.
 
-Tested with Cra 0.1.71. Refuses safely on anything else. Updates are best effort; pull requests welcome.
+Tested with Cra 0.1.71 and 1.0.0. Refuses safely on anything else. Updates are best effort; pull requests welcome.
 
 Every option, the safety design, exit codes and what stays behind: [docs/GUIDE.md](docs/GUIDE.md).
 

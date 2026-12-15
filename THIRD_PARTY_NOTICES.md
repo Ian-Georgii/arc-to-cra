@@ -62,8 +62,8 @@ No Cra code is copied into this tool. To write files that Cra can read, the tool
 Cra's file formats: the shape of `archive.json`, `commandbar.json`, `settings.json` and
 `keybindings.json`, the names of their keys and enum values, and the exact way Cra's JSON
 encoder lays the bytes out. Those details were learnt by reading Cra's MIT-licensed source at
-tag v0.1.71. Code comments cite Cra's files and line numbers as the evidence trail. We credit
-Cra here, with its licence, because the tool leans on that work.
+tags v0.1.71 and v1.0.0. Code comments cite Cra's files and line numbers as the evidence trail.
+We credit Cra here, with its licence, because the tool leans on that work.
 
 Cra's licence:
 

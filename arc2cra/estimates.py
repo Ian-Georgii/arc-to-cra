@@ -11,10 +11,12 @@ These built-in estimates use the same matching rules as the steps:
            pair (URL string, visit_time) is not in Cra's visits (history-merge rules).
   archive  Cra's importer keeps Arc's newest 1,500 archived tabs whose saved address it accepts
            (ImportedAddress.keeps); an older one is missing when its address is not in Cra's
-           archive.json (Importers.swift:368-394, 804-817 at v0.1.71). Cra keeps up to 10,000.
+           archive.json (Importers.swift:368-394, and 804-817 at v0.1.71 or 802-815 at v1.0.0). Cra
+           keeps up to 10,000.
   cmdt     Arc's Cmd-T picks with a web address (page picks, and tab picks that carry one); search
            picks only with --include-search. Keys as Cra makes them (lowercase, trimmed). Cra's own
-           keys always win; Cra keeps at most 500 (SidebarStore.swift:4280-4288).
+           keys always win; Cra keeps at most 500 (SidebarStore.swift:4260-4268 at v0.1.71, 4326-4334
+           at v1.0.0).
   icons    Arc's page icons whose page Cra does not map yet and whose page is in Cra's History now,
            or will be after the history step.
   habits   Arc preferences that differ from Cra's settings now (keys Cra maps itself, per its source).
@@ -55,10 +57,10 @@ PERMISSION_TYPES = ("geolocation", "notifications", "media_stream_mic", "media_s
 
 # Habits: (name, Cra settings.json key, Cra's default, Arc preference keys as (key, inverted)).
 # Cra's source names the Arc key each setting mirrors (Packages/CraCore/Sources/CraCore/SidebarModel.swift,
-# AppSettings, v0.1.71: the comment on each property, and its decodeIfPresent(Bool.self) ?? default). Cra's own
-# Arc import reads none of these. The older Arc key disableShiftClickToOpenLinksInModal is read by its name
-# (assumed: true means Shift-click Peek off). Only a key Arc's preferences hold as a bool counts: an absent
-# key says nothing about what you chose.
+# AppSettings, the same at v0.1.71 and v1.0.0: the comment on each property, and its decodeIfPresent(Bool.self)
+# ?? default). Cra's own Arc import reads none of these. The older Arc key disableShiftClickToOpenLinksInModal is
+# read by its name (assumed: true means Shift-click Peek off). Only a key Arc's preferences hold as a bool counts:
+# an absent key says nothing about what you chose.
 HABITS = (
     ("peek_links_to_other_sites", "peekLinksToOtherSites", True, (("modalEnabled", False),)),
     ("peek_on_shift_click", "peekOnShiftClick", True,

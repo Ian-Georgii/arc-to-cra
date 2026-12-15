@@ -7,7 +7,10 @@ Reads, never writes, a Cra data folder:
                                       extensions.settings.<id>: Cra's ExtensionImporter.isDisabled reads it off
                                       when disable_reasons holds anything but 1<<23 (Chrome's Manifest V2 switch-off,
                                       which Cra overrides), else when state is 0.
-Profiles are "Default" and "Profile *" folders (ExtensionStore.chromiumProfiles). The extension's own storage is
+Profiles are "Default" and "Profile *" folders (ExtensionStore.chromiumProfiles), and from Cra 1.0.0 the
+"Container *" folders of tab containers too (ChromiumProfileFolder.holdsSiteData). Cra's own extension list skips
+those, but the engine installs a --load-extension folder in every profile its list does not leave out
+(ExtensionProfiles), so a container tab has uBlock Origin only if it is on there too. The extension's own storage is
 never opened. check() returns profile folder names, counts, and the extension's public id, name and version.
 The extension id is derived from a manifest key as Chromium documents it.
 """
@@ -20,6 +23,12 @@ import os
 UBO_ID = "cjpalhdlnbpafiamejdnhcphjbkeiagm"  # uBlock Origin's Chrome Web Store id, also its manifest key's id
 UBO_NAME = "uBlock Origin"
 UNSUPPORTED_MANIFEST_VERSION = 1 << 23
+#: Chromium profile folders Cra loads pages in, besides Default: a space profile's, and (Cra 1.0.0) a tab container's.
+PROFILE_PREFIXES = ("Profile ", "Container ")
+
+
+def is_profile_folder(name):
+    return name == "Default" or name.startswith(PROFILE_PREFIXES)
 
 
 def extension_id_from_key(key):
@@ -78,8 +87,7 @@ def check(data_dir):
             break
     rep["extension_folders"] = len(os.listdir(ext_dir)) if os.path.isdir(ext_dir) else 0
     chromium = os.path.join(data_dir, "Chromium")
-    profiles = sorted(p for p in (os.listdir(chromium) if os.path.isdir(chromium) else [])
-                      if p == "Default" or p.startswith("Profile "))
+    profiles = sorted(p for p in (os.listdir(chromium) if os.path.isdir(chromium) else []) if is_profile_folder(p))
     scopes = _json(os.path.join(data_dir, "extension-profiles.json"))
     scoped = scopes.get(folder) if isinstance(scopes, dict) and folder else None
     rep["extension_profiles_file"] = scopes is not None

@@ -185,9 +185,10 @@ class HabitsStep(Step):
             undecided.append("blocker")
         if blocker == "ublock":
             if not ubo["enabled_everywhere"]:
-                raise Refused("uBlock Origin is not on in every Cra profile it loads in, and --blocker ublock turns "
-                              "Cra's own ad blocking off. Nothing was changed.",
-                              hint="Turn uBlock Origin on in Cra's Extensions settings, or choose --blocker cra or "
+                raise Refused("uBlock Origin is not on in every Cra profile it loads in (tab containers count as "
+                              "profiles), and --blocker ublock turns Cra's own ad blocking off. Nothing was changed.",
+                              hint="Turn uBlock Origin on in Cra's Extensions settings (for a tab container, on "
+                                   "Chrome's extensions page opened in one of its tabs), or choose --blocker cra or "
                                    "--blocker both.")
             if state["built_in_lists_on"]:
                 for k in SP.BLOCKER_KEYS:
