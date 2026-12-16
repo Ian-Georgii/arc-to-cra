@@ -100,6 +100,16 @@ class SettingsPatch(unittest.TestCase):
             self.assertTrue(arc_keys)
             self.assertIn(name, estimates.HABIT_LABELS)
 
+    def test_five_second_previews_reads_hover_cards_enabled(self):
+        arc_keys = {x[0]: x[3] for x in estimates.HABITS}["five_second_previews"]
+        self.assertIs(estimates.arc_habit_value({"hoverCardsEnabled": True}, arc_keys), True)
+        self.assertIs(estimates.arc_habit_value({"hoverCardsEnabled": False}, arc_keys), False)
+
+    def test_five_second_previews_ignores_keys_arc_does_not_write(self):
+        arc_keys = {x[0]: x[3] for x in estimates.HABITS}["five_second_previews"]
+        self.assertIsNone(estimates.arc_habit_value({"fiveSecondPreviewsEnabled": True}, arc_keys))
+        self.assertIsNone(estimates.arc_habit_value({"fiveSecondPreviews": True}, arc_keys))
+
     def test_patch_changes_target_lines_only(self):
         before = cra_json(synthetic_settings())
         after = sp.patch_settings(before, TARGETS)

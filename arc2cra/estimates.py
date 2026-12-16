@@ -58,9 +58,11 @@ PERMISSION_TYPES = ("geolocation", "notifications", "media_stream_mic", "media_s
 # Habits: (name, Cra settings.json key, Cra's default, Arc preference keys as (key, inverted)).
 # Cra's source names the Arc key each setting mirrors (Packages/CraCore/Sources/CraCore/SidebarModel.swift,
 # AppSettings, the same at v0.1.71 and v1.0.0: the comment on each property, and its decodeIfPresent(Bool.self)
-# ?? default). Cra's own Arc import reads none of these. The older Arc key disableShiftClickToOpenLinksInModal is
-# read by its name (assumed: true means Shift-click Peek off). Only a key Arc's preferences hold as a bool counts:
-# an absent key says nothing about what you chose.
+# ?? default). Cra's own Arc import reads none of these. disableShiftClickToOpenLinksInModal is Arc's other
+# Shift-click Peek key, read the opposite way round (by its name, true means Shift-click Peek off), and counts only
+# where shiftClickModalEntryPointEnabled is absent. Only a key Arc's preferences hold as a bool counts: an absent
+# key says nothing about what you chose. The key names were checked against a real Arc preferences file, names only:
+# 5-Second Previews is hoverCardsEnabled, which Cra's comment at those versions misnamed.
 HABITS = (
     ("peek_links_to_other_sites", "peekLinksToOtherSites", True, (("modalEnabled", False),)),
     ("peek_on_shift_click", "peekOnShiftClick", True,
@@ -73,8 +75,7 @@ HABITS = (
     ("tidy_tabs", "tidyTabs", True, (("tidyTabsEnabled", False),)),
     ("tidy_tab_titles", "tidyTabTitles", False, (("renamePinnedTabsEnabled", False),)),
     ("tidy_downloads", "tidyDownloads", False, (("renameDownloadsEnabled", False),)),
-    ("five_second_previews", "fiveSecondPreviews", False,
-     (("fiveSecondPreviewsEnabled", False), ("fiveSecondPreviews", False))),
+    ("five_second_previews", "fiveSecondPreviews", False, (("hoverCardsEnabled", False),)),
     ("ask_on_page", "askOnPage", False, (("askOnPageEnabled", False),)),
     ("instant_links", "instantLinks", False, (("instantLinksEnabled", False),)),
     ("chatgpt_in_command_bar", "chatGPTInCommandBar", False, (("gptSiteSearchEnabled", False),)),
