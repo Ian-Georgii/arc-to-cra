@@ -10,8 +10,11 @@ Reads, never writes, a Cra data folder:
 Profiles are "Default" and "Profile *" folders (ExtensionStore.chromiumProfiles), and from Cra 1.0.0 the
 "Container *" folders of tab containers too (ChromiumProfileFolder.holdsSiteData). Cra's own extension list skips
 those, but the engine installs a --load-extension folder in every profile its list does not leave out
-(ExtensionProfiles), so a container tab has uBlock Origin only if it is on there too. The extension's own storage is
-never opened. check() returns profile folder names, counts, and the extension's public id, name and version.
+(ExtensionProfiles), so a container tab has uBlock Origin only if it is on there too. From Cra 1.0.1 a container
+folder on disk also loads every Extensions folder whose list names any profile (ExtensionProfiles.commandLineValue's
+`containers`, ExtensionStore.containerFoldersForLoadList; an empty list still loads nowhere): containers_join_lists.
+The extension's own storage is never opened. check() returns profile folder names, counts, and the extension's
+public id, name and version.
 The extension id is derived from a manifest key as Chromium documents it.
 """
 
@@ -19,12 +22,15 @@ import base64
 import hashlib
 import json
 import os
+import re
 
 UBO_ID = "cjpalhdlnbpafiamejdnhcphjbkeiagm"  # uBlock Origin's Chrome Web Store id, also its manifest key's id
 UBO_NAME = "uBlock Origin"
 UNSUPPORTED_MANIFEST_VERSION = 1 << 23
 #: Chromium profile folders Cra loads pages in, besides Default: a space profile's, and (Cra 1.0.0) a tab container's.
 PROFILE_PREFIXES = ("Profile ", "Container ")
+#: ChromiumProfileFolder.isContainer: "Container " and a UUID.
+CONTAINER_RX = re.compile(r"^Container [0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$")
 
 
 def is_profile_folder(name):
@@ -71,7 +77,8 @@ def profile_settings(profile_dir):
     return merged, read
 
 
-def check(data_dir):
+def check(data_dir, containers_join_lists=False):
+    """containers_join_lists: Cra 1.0.1 and later, where a tab container's folder loads what any profile list names."""
     rep = {"found": False}
     ext_dir = os.path.join(data_dir, "Extensions")
     folder, manifest = None, None
@@ -90,6 +97,8 @@ def check(data_dir):
     profiles = sorted(p for p in (os.listdir(chromium) if os.path.isdir(chromium) else []) if is_profile_folder(p))
     scopes = _json(os.path.join(data_dir, "extension-profiles.json"))
     scoped = scopes.get(folder) if isinstance(scopes, dict) and folder else None
+    if containers_join_lists and isinstance(scoped, list) and scoped:
+        scoped = list(scoped) + [p for p in profiles if CONTAINER_RX.match(p) and p not in scoped]
     rep["extension_profiles_file"] = scopes is not None
     rep["loads_in"] = "every profile" if scoped is None else sorted(scoped)
     rep["profiles"] = profiles

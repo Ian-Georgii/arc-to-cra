@@ -27,7 +27,15 @@ from .errors import Unsupported
 #: engine, Chromium 159; the same ArchivedItem, RankingData, habit keys and JSONStore coder; TabData only
 #: gains an optional containerID). tests/test_cra_1_0.py pins those facts and runs every step on a synthetic
 #: folder in Cra 1.0.0's shape.
-TESTED_CRA_VERSIONS = ("0.1.71", "1.0.0")
+#: 1.0.1: the same engine branch (Chromium 159.0.8154), JSONStore coder, ArchivedItem, TabData and RankingData. Cra's
+#: own Arc import now also brings Arc's Cmd-T memory (same key and 500 cap), up to 10,000 archived tabs (same de-dup
+#: by address) and, with Settings ticked, 10 of the 12 habits; littleWindowOnOptionCommandClick is on by default,
+#: behind a one-time mark; a tab container loads every Extensions folder a profile list names.
+#: tests/test_cra_1_0_1.py pins those.
+TESTED_CRA_VERSIONS = ("0.1.71", "1.0.0", "1.0.1")
+
+#: From this Cra version on, Cra's own Arc import brings what the archive, cmdt and habits steps add (see above).
+CRA_IMPORT_BRINGS_MORE = (1, 0, 1)
 
 #: Chromium's History database at Chrome 159: meta.version and the highest last_compatible_version.
 HISTORY_SCHEMA_VERSION = 70
@@ -61,6 +69,21 @@ def read_app_version(app_path):
 
 def cra_app_version(ctx, cra_app=None):
     return read_app_version(ctx.find_app("Cra", cra_app))
+
+
+def version_tuple(version):
+    """"1.0.1" -> (1, 0, 1); None for anything that is not dot-separated numbers."""
+    parts = version.split(".") if isinstance(version, str) else []
+    if not parts or not all(p.isdigit() and len(p) <= 6 for p in parts):
+        return None
+    return tuple(int(p) for p in parts)
+
+
+def cra_import_brings_more(version):
+    """Whether this Cra's own Arc import brings Cmd-T memory, up to 10,000 archived tabs and most habits itself
+    (1.0.1 and later). False for an unknown version: the steps then keep their behaviour for older Cra."""
+    t = version_tuple(version)
+    return t is not None and t >= CRA_IMPORT_BRINGS_MORE
 
 
 def arc_app_version(ctx, arc_copy=None):

@@ -1,8 +1,10 @@
 # arc-to-cra
 
 Cra's own Arc import brings your spaces, tabs, passwords, cookies, extensions, the addresses you
-typed and the newest 1,500 archived tabs. It leaves out your full browsing history, the archived
-tabs past those 1,500, Arc's Cmd-T memory, a few Arc settings and the site icons for your history.
+typed and, since Cra 1.0.1, Arc's Cmd-T memory, up to 10,000 archived tabs and most of Arc's Peek,
+Little Window and Max switches. It still leaves out your full browsing history, the site icons for
+it and two Arc switches (folder previews, ChatGPT in the Command Bar). Older Cra versions also leave
+out the Cmd-T memory, the archive past 1,500 and the other switches.
 
 `arc2cra` brings those into [Cra](https://github.com/VictorKildahl/cra), on your own Mac. It works
 on copies, never in place: every step is a dry run first, makes a full backup, and can be undone.
@@ -37,7 +39,7 @@ itself.
 6. Run the steps you want, in this order. Each one is a dry run: read the counts, then run the
    `--go` command it prints.
    - `python3 -I arc2cra history`: your full browsing history.
-   - `python3 -I arc2cra archive`: the archived tabs past the newest 1,500.
+   - `python3 -I arc2cra archive`: the archived tabs Cra's import left out.
    - `python3 -I arc2cra cmdt`: Arc's Cmd-T memory.
    - `python3 -I arc2cra icons`: site icons; optional, cosmetic (shows on the History page only).
    - `python3 -I arc2cra habits`: Arc settings Cra's import leaves at Cra's defaults, one yes or no each.
@@ -52,7 +54,7 @@ still there.
 - python3, 3.9 or newer. Apple's `/usr/bin/python3` is enough. Nothing else to install.
 - Arc and Cra quit (Cmd-Q) while the tool runs.
 
-Tested with Cra 0.1.71 and 1.0.0. Refuses safely on anything else. Updates are best effort; pull requests welcome.
+Tested with Cra 0.1.71, 1.0.0 and 1.0.1. Refuses safely on anything else. Updates are best effort; pull requests welcome.
 
 Every option, the safety design, exit codes and what stays behind: [docs/GUIDE.md](docs/GUIDE.md).
 

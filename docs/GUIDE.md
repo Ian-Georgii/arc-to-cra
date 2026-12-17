@@ -6,13 +6,14 @@ The short version is in the [README](../README.md).
 own Mac.
 
 Cra's own Arc import is good. It brings your spaces, tabs, passwords, cookies, extensions, the
-addresses you typed and the newest 1,500 archived tabs. It leaves a few things out. This tool brings
-those over, one step at a time. Every step is a dry run first, makes a full backup, and can be
-undone.
+addresses you typed and the newest 1,500 archived tabs (from Cra 1.0.1, the newest 10,000). From Cra
+1.0.1 it also brings Arc's Cmd-T memory and, with Settings ticked, 10 of the 12 Arc settings the
+`habits` step knows. It leaves a few things out. This tool brings those over, one step at a time.
+Every step is a dry run first, makes a full backup, and can be undone.
 
 This is an unofficial tool. It is not affiliated with The Browser Company or Cra.
 
-Tested with Cra 0.1.71 and 1.0.0. Refuses safely on anything else. Updates are best effort; pull requests welcome.
+Tested with Cra 0.1.71, 1.0.0 and 1.0.1. Refuses safely on anything else. Updates are best effort; pull requests welcome.
 
 ## What this is
 
@@ -21,10 +22,10 @@ Five writing steps, each one optional:
 | Step | What it brings into Cra | What it changes in Cra's folder |
 |---|---|---|
 | `history` | Your full browsing history from Arc: every page and visit, not only the addresses you typed. Cmd-T and the History page (Cmd-Y) then know your old pages. | `Chromium/Default/History` |
-| `archive` | The archived tabs older than the newest 1,500 that Cra's import kept, with their icons. | `archive.json`, new icon files in `Favicons/` |
-| `cmdt` | Arc's Cmd-T memory: which result you picked for what you typed. | `commandbar.json` |
+| `archive` | The archived tabs older than the newest 1,500 that Cra's import kept, with their icons. From Cra 1.0.1 Cra's import keeps the newest 10,000, so there is usually nothing left. | `archive.json`, new icon files in `Favicons/` |
+| `cmdt` | Arc's Cmd-T memory: which result you picked for what you typed. Cra's import brings it from 1.0.1. | `commandbar.json` |
 | `icons` | Site icons for the pages in your history. Optional, cosmetic (shows on the History page only). | `Chromium/Default/Favicons` |
-| `habits` | Arc settings that Cra's import leaves at Cra's defaults (Peek, the Little Window hotkey, Tidy Tabs and a few more), each one a yes or no. | `settings.json`, and Cra's update channel if you ask |
+| `habits` | Arc settings that Cra's import leaves at Cra's defaults (Peek, the Little Window hotkey, Tidy Tabs and a few more), each one a yes or no. From 1.0.1, with Settings ticked, Cra's import brings all but folder previews and ChatGPT in the Command Bar. | `settings.json`, and Cra's update channel if you ask |
 
 Four read-only commands help around them: `doctor`, `copy`, `check` and `recheck`. And `undo` puts
 back what any step changed.
@@ -172,6 +173,8 @@ python3 -I arc2cra check
 It reads the Arc copy and Cra's data (with Cra quit) and counts what each writing step would bring.
 It also reports:
 
+- on Cra 1.0.1 and later, that Cra's own import already brings what `archive`, `cmdt` and `habits`
+  add, so those usually find little or nothing;
 - whether two ad blockers or two password managers are on at once;
 - site permissions, zoom levels and app approvals in Arc (counted, never moved);
 - whether Arc's hidden Chromium bookmarks are a one-day import you never used;
@@ -236,6 +239,11 @@ It refuses (exit 3) when:
 Archived tabs among Arc's newest 1,500 that are not in Cra (archived in Arc after the import, or
 removed in Cra) are not added. The dry run counts them.
 
+From Cra 1.0.1, Cra's own import brings the newest 10,000 itself, so this step usually finds nothing
+to add; the dry run and `check` say so. If Arc had more than 10,000, Cra's archive is full and the
+step refuses over the cap: the older ones do not fit. `check` then leaves it out of its suggested
+order.
+
 Undo: `undo --last archive`.
 
 **Prefer Cra to write the archive itself?** Cra's importer reads Arc's folder from the environment
@@ -255,6 +263,10 @@ python3 -I arc2cra cmdt
 It adds Arc's Cmd-T picks to Cra's `commandbar.json`. A pick means "for this typed text, I chose that
 page". Cra's own picks always win. Cra keeps 500 picks at most, so the step fills only the free room:
 page picks first, newest first.
+
+From Cra 1.0.1, Cra's own import brings Arc's picks with the same rules (page and tab picks, Cra's
+own picks win, 500 at most), so this step usually adds nothing. `--include-search` can still add
+search picks, which Cra's import leaves out on purpose.
 
 Options:
 
@@ -283,7 +295,9 @@ Undo: `undo --last icons`.
 python3 -I arc2cra habits
 ```
 
-Cra has a dozen of Arc's switches, but its import does not read them. This step reads your Arc
+Cra has a dozen of Arc's switches. Before 1.0.1 its import read none of them. From 1.0.1, with
+Settings ticked in the import window, it reads all but `folder_previews` and
+`chatgpt_in_command_bar`, so this step usually asks about those two at most. It reads your Arc
 settings from the copy. It proposes only the switches where Arc held a value that differs from Cra's
 now. The first run lists them and stops (exit 5). Then you answer each one:
 
@@ -309,6 +323,10 @@ Two choices need you, because Arc's data cannot answer them:
 
 It edits `settings.json` one line per setting and leaves every other byte as Cra wrote it. The update
 channel goes through macOS's own `defaults export` and `defaults import`.
+
+Cra 1.0.1 turns `little_window_on_option_command_click` on unless `settings.json` carries a one-time
+mark (`littleWindowOnOptionCommandClickDefaultMigrated`), which it writes at its first save. On Cra
+1.0.1, taking Arc's value for that switch sets the mark too, so Cra keeps your answer.
 
 Arc's custom keyboard shortcuts are counted, not moved. Set them again in Cra under Settings,
 Shortcuts.
@@ -390,11 +408,11 @@ Arc is shutting down on 22 December 2026. Before then:
 
 | What | Tested | On anything else |
 |---|---|---|
-| Cra app | 0.1.71 and 1.0.0 | refuses (exit 3); `--allow-untested-versions` goes on |
+| Cra app | 0.1.71, 1.0.0 and 1.0.1 | refuses (exit 3); `--allow-untested-versions` goes on |
 | Arc app | its last releases (Arc no longer changes) | recorded only; Arc's files are checked by their shape |
 | Chromium History schema (`meta` version) | 70 | refuses (exit 3); `--allow-untested-versions` goes on |
 | Chromium Favicons schema (`meta` version) | 9 | refuses (exit 3); `--allow-untested-versions` goes on |
-| `archive.json`, `commandbar.json`, `settings.json` | Cra 0.1.71 and 1.0.0 layout and reader rules | refuses, with no override |
+| `archive.json`, `commandbar.json`, `settings.json` | Cra 0.1.71, 1.0.0 and 1.0.1 layout and reader rules | refuses, with no override |
 | Python | 3.9 (Apple's) to 3.15 | refuses below 3.8 |
 
 `--allow-untested-versions` only skips the version numbers above. The structural checks always

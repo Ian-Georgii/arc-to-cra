@@ -3,7 +3,8 @@
 Each returns counts, booleans, dates or key names. None of them returns a URL, a title or any other
 value from your data, and none of them writes anything.
 
-Facts used here (Cra's MIT source, the same at v0.1.71 and v1.0.0; file:line, at v1.0.0, is the evidence trail):
+Facts used here (Cra's MIT source, the same at v0.1.71, v1.0.0 and v1.0.1; file:line, at v1.0.0, is the evidence
+trail):
 - history.json is a list of HistoryEntry {url, title, lastVisit, visitCount, profiles?, typedCount?}
   (Packages/CraCore/Sources/CraCore/SidebarModel.swift:1380-1399). Cra's Arc import fills typedCount.
 - imported-browsers.json lists the browsers you imported from, "arc" for Arc

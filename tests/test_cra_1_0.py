@@ -66,18 +66,18 @@ def sha(path):
 
 class Versions(h.TempCase):
     def test_tested_list(self):
-        self.assertEqual(V.TESTED_CRA_VERSIONS, ("0.1.71", "1.0.0"))
+        self.assertEqual(V.TESTED_CRA_VERSIONS, ("0.1.71", "1.0.0", "1.0.1"))
 
     def test_gate(self):
-        for version in ("0.1.71", "1.0.0"):
+        for version in ("0.1.71", "1.0.0", "1.0.1"):
             ctx = h.make_ctx(os.path.join(self.root, version), cra_version=version)
             self.assertTrue(V.check_cra_app(V.Gate(), ctx), version)
-        for version in ("1.0.1", "1.1.0", "0.1.72", "1.0"):
+        for version in ("1.0.2", "1.1.0", "0.1.72", "1.0"):
             ctx = h.make_ctx(os.path.join(self.root, version), cra_version=version)
             with self.assertRaises(Unsupported) as cm:
                 V.check_cra_app(V.Gate(), ctx)
             self.assertEqual(cm.exception.exit_code, 3, version)
-            self.assertIn("0.1.71, 1.0.0", cm.exception.message)
+            self.assertIn("0.1.71, 1.0.0, 1.0.1", cm.exception.message)
 
     def test_same_engine_schemas(self):
         self.assertEqual((V.HISTORY_SCHEMA_VERSION, V.HISTORY_MAX_COMPATIBLE), (70, 70))
@@ -91,7 +91,7 @@ class Versions(h.TempCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(d["cra"]["app_version"], "1.0.0")
         self.assertTrue(d["cra"]["tested"])
-        self.assertEqual(d["cra"]["tested_versions"], ["0.1.71", "1.0.0"])
+        self.assertEqual(d["cra"]["tested_versions"], ["0.1.71", "1.0.0", "1.0.1"])
 
 
 class Formats(unittest.TestCase):

@@ -2,9 +2,10 @@
 
     arc2cra archive [--allow-calibration-drift] [--go] [shared flags]
 
-Cra's own Arc import keeps Arc's newest 1,500 archived tabs. This adds the older ones Cra does not
-have yet (matched by exact address, as Cra's importer does), with their icons, exactly as Cra's
-importer would have written them. Cra keeps up to 10,000.
+Cra's own Arc import keeps Arc's newest 1,500 archived tabs (from Cra 1.0.1, the newest 10,000). This
+adds the older ones Cra does not have yet (matched by exact address, as Cra's importer does), with
+their icons, exactly as Cra's importer would have written them. Cra keeps up to 10,000, so after a
+Cra 1.0.1 import there is usually nothing left to add.
 
 What it does (the safety layer in safety.py does the backup, the browser checks and the swap):
   1. Refuses while Cra or Arc runs, and when archive.json.corrupt (or any .corrupt file) is there.
@@ -40,6 +41,10 @@ from .safety import require_regular_file
 from .steps import Step, register
 
 ICON_LINE = re.compile(r"^(host|tab)\t([0-9a-f]{64})\t([^/\x00\t\n]+\.png)$")
+NEWER_IMPORT = ("Cra's own import brings up to 10,000 archived tabs from Cra 1.0.1, so this step usually finds "
+                "little or nothing to add.")
+NEWER_IMPORT_FULL = ("Cra keeps 10,000 archived tabs at most, and from Cra 1.0.1 its own import brings the newest "
+                     "10,000. The older ones do not fit; there is nothing for this step to do.")
 
 
 def _icon_lines(path):
@@ -59,7 +64,7 @@ def _icon_lines(path):
 @register
 class ArchiveStep(Step):
     name = "archive"
-    title = "Bring over the archived tabs past the newest 1,500 Cra's import kept"
+    title = "Bring over the older archived tabs Cra's import left out"
     order = 20
     undo_also = ("archive.json.bak", "archive.json.corrupt")
 
@@ -90,14 +95,15 @@ class ArchiveStep(Step):
         except R.NoImport:
             raise Unsupported("Cra's archive holds none of Arc's newest 1,500 archived tabs: Cra's own Arc import "
                               "has not run, or its archive was emptied. Nothing was changed.",
-                              hint="Run Cra's own Arc import first (it brings the newest 1,500), quit Cra, then "
-                                   "run this again.")
+                              hint="Run Cra's own Arc import first (it brings the newest archived tabs), quit Cra, "
+                                   "then run this again.")
         except R.Drift as e:
             raise Unsupported("%s. Nothing was changed." % e,
                               hint="If you renamed or removed a space in Cra since its import, add "
                                    "--allow-calibration-drift. Otherwise: " + versions.ISSUES_HINT)
         except R.OverCap as e:
-            raise Unsupported("%s. Nothing was changed." % e)
+            raise Unsupported("%s. Nothing was changed." % e,
+                              hint=NEWER_IMPORT_FULL if versions.cra_import_brings_more(tx.cra_version) else None)
         except R.Refusal as e:
             raise Unsupported("archive.json is not in a state this tool covers: %s. Nothing was changed." % e,
                               hint="This check has no override. " + versions.ISSUES_HINT)
@@ -125,6 +131,7 @@ class ArchiveStep(Step):
             ("existing_entries_byte_identical", rep["existing_entries"]["byte_identical_in_output"]),
             ("output_sha256", o["archive_sha256"]),
             ("recheck_baseline", {"archive_entries": o["entries"]}),
+            ("cra_import_brings_it", versions.cra_import_brings_more(tx.cra_version)),
         ]))
 
     def describe(self, counts):
@@ -141,6 +148,8 @@ class ArchiveStep(Step):
         if c["newest_not_in_cra"]:
             lines.append("Note: %d of Arc's newest 1,500 are not in Cra (archived in Arc after Cra's import, or "
                          "removed in Cra). This step does not add those." % c["newest_not_in_cra"])
+        if c.get("cra_import_brings_it"):
+            lines.append(NEWER_IMPORT)
         if not c["to_add"]:
             lines.append("Nothing to add. --go would change nothing.")
         return lines

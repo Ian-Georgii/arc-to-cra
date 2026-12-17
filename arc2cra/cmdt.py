@@ -3,10 +3,11 @@
     arc2cra cmdt [--include-search] [--no-tab-picks] [--go] [shared flags]
 
 Arc remembers, for each short query you typed into its command bar, the page you picked. Cra keeps
-the same kind of memory (queriesToSelected) but its import does not bring Arc's. This merges them:
-page picks, and tab picks that carry a web address; search picks only with --include-search.
-Cra's own picks always win and are never dropped or changed. Cra keeps 500 picks at most; the
-newest of Arc's fill whatever room is left.
+the same kind of memory (queriesToSelected). Its import brings Arc's from Cra 1.0.1 on, with the
+same keys and cap, so on 1.0.1 this step usually adds nothing. This merges them: page picks, and tab
+picks that carry a web address; search picks only with --include-search. Cra's own picks always win
+and are never dropped or changed. Cra keeps 500 picks at most; the newest of Arc's fill whatever room
+is left.
 
 What it does (the safety layer in safety.py does the backup, the browser checks and the swap):
   1. Refuses while Cra or Arc runs, and when commandbar.json.corrupt (or any .corrupt file) is there.
@@ -32,6 +33,9 @@ from . import versions
 from .errors import CheckFailed, Unsupported
 from .safety import require_regular_file, write_new_file
 from .steps import Step, register
+
+NEWER_IMPORT = ("Cra's own import brings Arc's Cmd-T memory from Cra 1.0.1, so this step usually finds little or "
+                "nothing to add.")
 
 
 @register
@@ -108,6 +112,7 @@ class CmdtStep(Step):
             ("cra_file_in_cra_byte_form", log["cra_in"]["canonical_cra_encoding"]),
             ("output_sha256", log["output"]["sha256"]),
             ("recheck_baseline", {"cmdt_picks": m["final"]}),
+            ("cra_import_brings_it", versions.cra_import_brings_more(tx.cra_version)),
         ]))
 
     def describe(self, counts):
@@ -119,6 +124,8 @@ class CmdtStep(Step):
                  "Cra's picks go from %d to %d." % (c["cra_picks_before"], c["cra_picks_after"])]
         if not c["search_picks_included"]:
             lines.append("Search picks are left out; add --include-search to bring them too.")
+        if c.get("cra_import_brings_it"):
+            lines.append(NEWER_IMPORT)
         if not c["added"]:
             lines.append("Nothing to add. --go would change nothing.")
         return lines

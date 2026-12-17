@@ -10,6 +10,8 @@ It prints counts only:
   the 1,500 cut that Cra lacks, Cmd-T picks Cra lacks (within its 500 cap), page icons, and the Arc
   habits that differ from Cra's settings;
 - whether Cra's own import ran (typed addresses in history.json);
+- on Cra 1.0.1 and later, that its own import brings what archive, cmdt and habits add, so those
+  usually find little or nothing;
 - two ad blockers on at once, two password managers at once;
 - site permissions, zoom levels and app approvals in Arc and in Cra (counts by kind; never merged:
   a hand-edited Chromium Preferences file can reset a whole profile);
@@ -20,7 +22,7 @@ and ends with a suggested order for the writing steps. Each suggested command ca
 --cra-app, --arc-copy and --export-root given to check, so it aims at the same folders.
 """
 
-from . import estimates
+from . import estimates, versions
 from .context import CraData, locate_arc_copy
 from .errors import EXIT_OK, Unsupported
 from .readers import arc_import_recorded, auto_archive_wave, typed_addresses, wave_line
@@ -30,6 +32,14 @@ from .steps import STEP_MODULES, get_step, load_steps
 #: Suggested order. History first: icons only map pages that are in Cra's History.
 ORDER = ("history", "archive", "cmdt", "icons", "habits")
 LABELS = {"icons": "optional, cosmetic (shows on the History page only)"}
+#: Said under these steps on Cra 1.0.1 and later, whose own Arc import brings the same.
+NEWER_IMPORT = {
+    "archive": "Cra's own import brings up to 10,000 archived tabs from Cra 1.0.1, so this usually finds little "
+               "or nothing.",
+    "cmdt": "Cra's own import brings Arc's Cmd-T memory from Cra 1.0.1, so this usually finds little or nothing.",
+    "habits": "Cra's own import brings all but folder_previews and chatgpt_in_command_bar from Cra 1.0.1 (with "
+              "Settings ticked), so this usually finds little else.",
+}
 
 
 def n_of(n, word):
@@ -41,7 +51,7 @@ def add_arguments(parser):
                         help="count Arc's search picks too for the cmdt step (off by default)")
 
 
-def _step_estimate(name, ctx, cra, arc, args):
+def _step_estimate(name, ctx, cra, arc, args, newer=False):
     step = get_step(name)
     if step is not None:
         try:
@@ -53,19 +63,21 @@ def _step_estimate(name, ctx, cra, arc, args):
     fn = estimates.BUILT_IN[name]
     if name == "cmdt":
         return fn(cra, arc, include_search=args.include_search)
+    if name == "habits":
+        return fn(cra, arc, cra_1_0_1=newer)
     return fn(cra, arc)
 
 
-def _line(name, e):
+def _line(name, e, newer=False):
     if not e.get("available"):
         return "%s: not counted (%s)." % (name, e.get("reason", "unreadable"))
     if name == "history":
         return ("history: %d of Arc's %d pages and %d of its %d visits are not in Cra."
                 % (e["urls_not_in_cra"], e["arc_urls"], e["visits_not_in_cra"], e["arc_visits"]))
     if name == "archive":
-        return ("archive: %d archived tabs are past the 1,500 Cra's import keeps; %d of them are missing from Cra%s."
-                % (e["older_than_the_1500_cut"], e["missing"], "" if e["fits_under_cap"] else
-                   " (more than Cra's 10,000 cap)"))
+        return ("archive: %d archived tabs are past the %s; %d of them are missing from Cra%s."
+                % (e["older_than_the_1500_cut"], "newest 1,500" if newer else "1,500 Cra's import keeps",
+                   e["missing"], "" if e["fits_under_cap"] else " (more than Cra's 10,000 cap)"))
     if name == "cmdt":
         return ("cmdt: %d Cmd-T picks read; %d usable keys, %d already in Cra; %d would be added (Cra keeps %d at most)."
                 % (e["arc_picks"], e["usable_keys"], e["keys_cra_has"], e["would_add"], e["cap"]))
@@ -105,6 +117,7 @@ def run(ctx, args, report):
     report.say("Reading the Arc copy %s and Cra's data folder (read-only). Counts only."
                % (arc.name or "given with --arc-copy"))
     load_steps()
+    newer = versions.cra_import_brings_more(versions.cra_app_version(ctx, args.cra_app))
 
     # ---- Cra's own import first
     total, typed = typed_addresses(cra)
@@ -113,6 +126,7 @@ def run(ctx, args, report):
     imp["typed_addresses"] = typed
     imp["arc_recorded"] = recorded
     imp["ran"] = bool(recorded) or bool(typed)
+    imp["brings_archive_cmdt_habits"] = newer
     if not imp["ran"]:
         report.warn("No sign that Cra's own Arc import ran. Run it first: it alone brings spaces, tabs, passwords "
                     "and cookies. Then run check again.")
@@ -122,10 +136,13 @@ def run(ctx, args, report):
     report.say("")
     report.say("What each step would bring:")
     for name in ORDER:
-        e = _step_estimate(name, ctx, cra, arc, args)
+        e = _step_estimate(name, ctx, cra, arc, args, newer)
         steps[name] = e
         label = LABELS.get(name)
-        report.say("  " + _line(name, e) + (" [%s]" % label if label else ""))
+        report.say("  " + _line(name, e, newer) + (" [%s]" % label if label else ""))
+        if newer and name in NEWER_IMPORT:
+            e["cra_import_brings_it"] = True
+            report.say("    " + NEWER_IMPORT[name])
 
     # ---- extras
     x = report.section("extras")
@@ -173,6 +190,8 @@ def run(ctx, args, report):
     for name in ORDER:
         e = steps[name]
         if e.get("available") and e.get("work"):
+            if newer and name == "archive" and not e.get("fits_under_cap"):
+                continue      # Cra's own import filled the archive; the step would refuse over the cap
             order.append(name)
     report.put("suggested_order", order)
     commands = [shell_line(tool_command(ctx, *suggested_argv(name, args, cra, arc)), ctx.home) for name in order]

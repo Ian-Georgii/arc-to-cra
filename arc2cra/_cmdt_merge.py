@@ -9,8 +9,8 @@ Cra's 500-pick cap. commandUsage and recentlySwitchedToTabs pass through untouch
 Everything returned is counts, hashes and booleans: never a key, an address, a title, a domain or
 any other row content.
 
-What Cra's decoder accepts (Cra's MIT source, https://github.com/VictorKildahl/cra at tags v0.1.71 and v1.0.0,
-where the type, the coder and the pick recording are the same):
+What Cra's decoder accepts (Cra's MIT source, https://github.com/VictorKildahl/cra at tags v0.1.71, v1.0.0 and
+v1.0.1, where the type, the coder and the pick recording are the same):
   - Type: RankingData, Packages/CraCore/Sources/CraCore/SidebarModel.swift:1360-1370 (1405-1415 at v1.0.0).
     Synthesized Codable, no custom init(from:), no extension: every one of the three keys is required.
       recentlySwitchedToTabs: [UUID: [Date]]   queriesToSelected: [String: String]   commandUsage: [String: Int]
@@ -45,6 +45,10 @@ where the type, the coder and the pick recording are the same):
   - Cap: recordQuerySelection removes keys.first (an arbitrary key; Swift dictionaries are unordered, so the pick
     just made can be the one removed) whenever a new pick takes the count past 500. Loading never trims. So a file
     over 500 keeps losing random picks; this never writes more than the cap (500), and never removes Cra's own.
+  - Cra 1.0.1's own Arc import brings Arc's picks too (ImportedCommandBarPicks, SidebarStore.adoptCommandBarPicks,
+    SidebarStore.swift:4392-4401): page picks and tab picks with a web address, under the same key
+    (ImportedCommandBarPicks.key) and only for keys Cra lacks, newest first, into the room under the same 500
+    (ImportedCommandBarPicks.cap). Searches stay behind. After it, this merge finds those keys in Cra and adds none.
 
 Python standard library only. No network, no subprocess. Inputs are read, never written.
 """

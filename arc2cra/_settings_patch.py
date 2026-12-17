@@ -2,7 +2,7 @@
 the `habits` step (arc2cra/habits.py) decides what to change; this module changes only that, and checks
 that nothing else changed. New copies only: callers write the results into their own run folder.
 
-Where each value lives (Cra's MIT source at v0.1.71 and v1.0.0, https://github.com/VictorKildahl/cra):
+Where each value lives (Cra's MIT source at v0.1.71, v1.0.0 and v1.0.1, https://github.com/VictorKildahl/cra):
 
   settings.json, the data folder's AppSettings (Sources/Cra/Services/SidebarStore.swift: JSONStore<AppSettings>).
   Decoded key by key with decodeIfPresent(...) ?? default (Packages/CraCore/Sources/CraCore/SidebarModel.swift,

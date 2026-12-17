@@ -1,7 +1,7 @@
 """Add Arc's site icons to a copy of Cra's Chromium Favicons database. Internal to arc2cra: the `icons`
 step (arc2cra/icons.py) calls these functions; it does the backup and the swap.
 
-Cra 0.1.71 and 1.0.0 (both Chromium 159) and Arc keep Chromium's Favicons database at meta version 9,
+Cra 0.1.71, 1.0.0 and 1.0.1 (all Chromium 159) and Arc keep Chromium's Favicons database at meta version 9,
 last_compatible_version 9. Standard library only.
 
     build(arc, cra, history, out, ...)   writes `out` (never in place): Cra's own database with Arc's icons added

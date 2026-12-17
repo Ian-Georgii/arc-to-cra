@@ -20,6 +20,8 @@ These built-in estimates use the same matching rules as the steps:
   icons    Arc's page icons whose page Cra does not map yet and whose page is in Cra's History now,
            or will be after the history step.
   habits   Arc preferences that differ from Cra's settings now (keys Cra maps itself, per its source).
+From Cra 1.0.1 Cra's own import brings the Cmd-T memory, up to 10,000 archived tabs and (with Settings
+ticked) 10 of the 12 habits itself; the same rules then find little or nothing left (versions.py).
 """
 
 import collections
@@ -58,11 +60,13 @@ PERMISSION_TYPES = ("geolocation", "notifications", "media_stream_mic", "media_s
 # Habits: (name, Cra settings.json key, Cra's default, Arc preference keys as (key, inverted)).
 # Cra's source names the Arc key each setting mirrors (Packages/CraCore/Sources/CraCore/SidebarModel.swift,
 # AppSettings, the same at v0.1.71 and v1.0.0: the comment on each property, and its decodeIfPresent(Bool.self)
-# ?? default). Cra's own Arc import reads none of these. disableShiftClickToOpenLinksInModal is Arc's other
+# ?? default). There Cra's own Arc import reads none of these. disableShiftClickToOpenLinksInModal is Arc's other
 # Shift-click Peek key, read the opposite way round (by its name, true means Shift-click Peek off), and counts only
 # where shiftClickModalEntryPointEnabled is absent. Only a key Arc's preferences hold as a bool counts: an absent
 # key says nothing about what you chose. The key names were checked against a real Arc preferences file, names only:
 # 5-Second Previews is hoverCardsEnabled, which Cra's comment at those versions misnamed.
+# At v1.0.1 the keys and defaults are the same but one (LITTLE_WINDOW_KEY below), and Cra's own Arc import reads ten of
+# them (ArcHabitsImport.all, the same Arc keys in the same order): all but folderPreviews and chatGPTInCommandBar.
 HABITS = (
     ("peek_links_to_other_sites", "peekLinksToOtherSites", True, (("modalEnabled", False),)),
     ("peek_on_shift_click", "peekOnShiftClick", True,
@@ -106,6 +110,25 @@ def arc_habit_value(prefs, arc_keys):
         if isinstance(v, bool):
             return (not v) if inverted else v
     return None
+
+
+#: Cra 1.0.1 (#1771): on by default, and read from settings.json only once the one-time mark is there; without it
+#: (a file an older Cra saved, which saved it off for everyone) Cra 1.0.1 turns it on (SidebarModel.swift:742-745,
+#: 1505-1507). Cra 1.0.1 writes the mark at its next save.
+LITTLE_WINDOW_KEY = "littleWindowOnOptionCommandClick"
+LITTLE_WINDOW_MARK = "littleWindowOnOptionCommandClickDefaultMigrated"
+#: The two habits Cra's own Arc import does not read, even from 1.0.1 with Settings ticked.
+NOT_IMPORTED_BY_CRA = ("folder_previews", "chatgpt_in_command_bar")
+
+
+def cra_habit_value(settings, cra_key, default, cra_1_0_1=False):
+    """The value Cra reads for one habit from settings.json (cra_1_0_1: as Cra 1.0.1 and later read it)."""
+    if cra_1_0_1 and cra_key == LITTLE_WINDOW_KEY:
+        if settings.get(LITTLE_WINDOW_MARK) is not True:
+            return True
+        default = True
+    value = settings.get(cra_key, default)
+    return value if isinstance(value, bool) else default
 
 CHROME_EPOCH = datetime.datetime(1601, 1, 1, tzinfo=datetime.timezone.utc)
 
@@ -247,7 +270,7 @@ def archive(cra, arc):
         ("available", True), ("arc_entries", entries), ("arc_entries_cra_keeps", len(kept)),
         ("older_than_the_1500_cut", len(older)), ("older_already_in_cra", len(older) - missing),
         ("missing", missing), ("cra_entries", len(cra_archive)),
-        ("fits_under_cap", len(cra_archive) + missing <= ARCHIVE_CAP),
+        ("fits_under_cap", not missing or len(cra_archive) + missing <= ARCHIVE_CAP),
         ("corrupt_file_present", os.path.lexists(cra.archive_json + ".corrupt"))])
     out["work"] = missing
     return out
@@ -373,7 +396,7 @@ def arc_prefs(arc):
     return data if isinstance(data, dict) else None
 
 
-def habits(cra, arc):
+def habits(cra, arc, cra_1_0_1=False):
     prefs = arc_prefs(arc)
     if prefs is None:
         return unavailable("Arc's settings are not in the copy")
@@ -382,8 +405,7 @@ def habits(cra, arc):
     deltas = 0
     for name, cra_key, default, arc_keys in HABITS:
         arc_value = arc_habit_value(prefs, arc_keys)
-        cra_value = settings.get(cra_key, default)
-        cra_value = cra_value if isinstance(cra_value, bool) else default
+        cra_value = cra_habit_value(settings, cra_key, default, cra_1_0_1)
         differs = arc_value is not None and arc_value != cra_value
         deltas += int(differs)
         out[name] = collections.OrderedDict([("cra_key", cra_key), ("arc_set", arc_value is not None),

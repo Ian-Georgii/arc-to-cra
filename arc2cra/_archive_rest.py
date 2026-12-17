@@ -26,6 +26,11 @@ where all of it is the same. Line numbers are v0.1.71's, with v1.0.0's after the
                 [.prettyPrinted, .sortedKeys] and .iso8601 dates; reproduced byte for byte
   * decoders    ArchivedItem (synthesized), SidebarItem.init(from:), ItemData (synthesized enum),
                 TabData.init(from:)
+At v1.0.1 every rule above is the same but one: the importer keeps the newest ArchiveLimit.kept (10,000), not
+1,500 (Importers.swift:406-413), and adds them at once (SidebarStore.appendArchived(contentsOf:), which does not trim
+to the cap, so after an import archive.json can hold more than 10,000 until Cra next archives a tab). The 1,500 split
+here stays: the older entries are matched by exact address, as Cra's importer matches them, so those a 1.0.1 import
+brought are found in Cra and never added again, whichever Cra version ran the import.
 No code was copied; the format is reproduced.
 """
 
@@ -321,13 +326,14 @@ def _check_fields(obj, required, optional, where, errors, warnings):
 
 def validate_archive(data, cap=CAP, favicon_dirs=()):
     """Every rule Cra's decoders apply to archive.json, plus the file's own invariants (ids unique,
-    newest first, within the cap). Returns (errors, warnings, stats): Counters of key names only."""
+    newest first, within the cap; cap=None leaves the cap out). Returns (errors, warnings, stats): Counters of key
+    names only."""
     errors, warnings, stats = collections.Counter(), collections.Counter(), collections.Counter()
     if not isinstance(data, list):
         errors["top_level_not_array"] += 1
         return errors, warnings, stats
     stats["entries"] = len(data)
-    if len(data) > cap:
+    if cap is not None and len(data) > cap:
         errors["over_cap_%d" % cap] += 1
     seen = set()
     prev = None
@@ -785,7 +791,8 @@ def build(arc_dir, cra_archive, cra_sidebar, cra_favicons_dir, out_dir, created_
     arc_sidebar_raw, arc_sidebar = _load_json(arc_sidebar_path, "Arc StorableSidebar.json")
     cra_raw, cra = _load_json(cra_archive, "Cra archive.json")
     cra_sidebar_raw, cra_sidebar = _load_json(cra_sidebar, "Cra sidebar.json")
-    errors, warnings, _ = validate_archive(cra, cap=cap)
+    # The cap is not a decoder rule: Cra's own import can leave more (see the module notes).
+    errors, warnings, _ = validate_archive(cra, cap=None)
     if errors:
         raise Refusal("Cra's archive.json fails Cra's decoder rules: %s" % ", ".join(sorted(errors)))
     roundtrip = cra_dumps(cra) == cra_raw
@@ -801,12 +808,7 @@ def build(arc_dir, cra_archive, cra_sidebar, cra_favicons_dir, out_dir, created_
     times = [x["t"] for x in kept]
     counts["arc_kept"] = len(kept)
     counts["arc_time_ties"] = len(times) - len(set(times))
-    if len(kept) > cut and kept[cut - 1]["t"] == kept[cut]["t"]:
-        raise Refusal("two Arc entries share archivedAt across the %d cut; the cut is not deterministic" % cut)
-    newest, older = kept[:cut], kept[cut:]
-    counts["arc_older_than_cut"] = len(older)
-    if len(kept) > cut:
-        counts["cut_gap_ms"] = int(round((kept[cut - 1]["t"] - kept[cut]["t"]) * 1000))
+    counts["cra_entries_over_cap"] = max(0, len(cra) - cap)
 
     # Cra side: `known` is computed once, before adding (duplicates within the batch all come in).
     known = set()
@@ -814,6 +816,17 @@ def build(arc_dir, cra_archive, cra_sidebar, cra_favicons_dir, out_dir, created_
         tab = e["item"]["data"].get("tab")
         if isinstance(tab, dict):
             known.add(tab["_0"].get("url", ""))
+
+    if len(kept) > cut and kept[cut - 1]["t"] == kept[cut]["t"]:
+        # Which of the tied entries Cra's import kept is not deterministic. It matters only when Cra lacks one of
+        # them: after Cra 1.0.1's import (no cut at 1,500) it has them all.
+        if not all(x["url"] in known for x in kept if x["t"] == kept[cut]["t"]):
+            raise Refusal("two Arc entries share archivedAt across the %d cut; the cut is not deterministic" % cut)
+        counts["cut_tie_all_in_cra"] = 1
+    newest, older = kept[:cut], kept[cut:]
+    counts["arc_older_than_cut"] = len(older)
+    if len(kept) > cut:
+        counts["cut_gap_ms"] = int(round((kept[cut - 1]["t"] - kept[cut]["t"]) * 1000))
     missing = [x for x in older if x["url"] not in known]
     counts["older_already_in_cra"] = len(older) - len(missing)
     counts["to_add"] = len(missing)
@@ -894,11 +907,13 @@ def build(arc_dir, cra_archive, cra_sidebar, cra_favicons_dir, out_dir, created_
     keyed = [(ref_from_iso(e["archivedAt"]), e) for e in cra] + [(x["t"], e) for x, e in zip(missing, new)]
     keyed.sort(key=lambda p: p[0], reverse=True)        # stable: equal keys keep their order
     merged = [e for _, e in keyed]
-    if len(merged) > cap:
+    if new and len(merged) > cap:
         raise OverCap("the merged archive would hold %d entries, over Cra's cap of %d" % (len(merged), cap))
+    # Nothing added: Cra's archive goes through as it is, even past the cap.
+    out_cap = cap if new else max(cap, len(cra))
     out_bytes = cra_dumps(merged)
 
-    errors, warnings, stats = validate_archive(json.loads(out_bytes.decode("utf-8")), cap=cap)
+    errors, warnings, stats = validate_archive(json.loads(out_bytes.decode("utf-8")), cap=out_cap)
     if errors:
         raise Refusal("the merged archive fails Cra's decoder rules: %s" % ", ".join(sorted(errors)))
     existing_hash_in = sha256(cra_dumps(cra))
@@ -919,7 +934,7 @@ def build(arc_dir, cra_archive, cra_sidebar, cra_favicons_dir, out_dir, created_
         raise Refusal("an existing entry's bytes changed in the merge")
 
     report = {
-        "tool": "arc2cra archive build", "cra_source": "Cra 0.1.71, 1.0.0",
+        "tool": "arc2cra archive build", "cra_source": "Cra 0.1.71, 1.0.0, 1.0.1",
         "created_at_source": "Cra's own import" if import_created_at(newest, cra) == created_at else "given",
         "inputs": {"cra_archive_sha256": sha256(cra_raw), "cra_archive_bytes": len(cra_raw),
                    "cra_sidebar_sha256": sha256(cra_sidebar_raw), "arc_archive_sha256": sha256(arc_archive_raw),
@@ -949,7 +964,7 @@ def build(arc_dir, cra_archive, cra_sidebar, cra_favicons_dir, out_dir, created_
         written = f.read()
     if written != out_bytes:
         raise Refusal("archive.json reads back different from what was written")
-    errors2, _, stats2 = validate_archive(json.loads(written.decode("utf-8")), cap=cap,
+    errors2, _, stats2 = validate_archive(json.loads(written.decode("utf-8")), cap=out_cap,
                                           favicon_dirs=[out_icons, cra_favicons_dir])
     if errors2:
         raise Refusal("archive.json as written fails Cra's decoder rules: %s" % ", ".join(sorted(errors2)))
@@ -1010,10 +1025,13 @@ def calibrate(newest, cra, ordered):
     return dict(sorted(c.items()))
 
 
-def check(path, favicon_dirs=(), cap=CAP):
+def check(path, favicon_dirs=(), cap=None):
+    """Cra's decoder rules for an archive.json. The cap is left out unless given: Cra's own import can leave the
+    archive past it (Cra 1.0.1), and Cra reads such a file."""
     raw, data = _load_json(path, "archive.json")
     errors, warnings, stats = validate_archive(data, cap=cap, favicon_dirs=favicon_dirs)
     return {"file_sha256": sha256(raw), "bytes": len(raw),
+            "entries_over_cap": max(0, len(data) - CAP) if isinstance(data, list) else 0,
             "cra_byte_layout": isinstance(data, list) and _layout_ok(data, raw),
             "errors": dict(sorted(errors.items())), "error_count": sum(errors.values()),
             "warnings": dict(sorted(warnings.items())), "stats": dict(sorted(stats.items()))}

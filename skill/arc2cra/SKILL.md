@@ -1,6 +1,6 @@
 ---
 name: arc2cra
-description: Guide a Mac user through moving the rest of their Arc browser data into Cra with the arc2cra command-line tool (full history, archived tabs past 1,500, Cmd-T memory, site icons, Arc settings). Use when someone has moved or is moving from Arc to Cra and asks what Cra's import missed, or wants their old history, archive or Cmd-T picks brought over. Shows counts only, asks before every change.
+description: Guide a Mac user through moving the rest of their Arc browser data into Cra with the arc2cra command-line tool (full history, site icons and a few Arc settings; with Cra before 1.0.1 also archived tabs past 1,500 and Cmd-T memory). Use when someone has moved or is moving from Arc to Cra and asks what Cra's import missed, or wants their old history, archive or Cmd-T picks brought over. Shows counts only, asks before every change.
 ---
 
 # arc2cra: move the rest of your Arc data into Cra
@@ -108,11 +108,15 @@ leftover lock file, its hint says what to do: the user starts Cra and quits it.
    which steps the user wants.
 5. **The writing steps,** in this order, one at a time, only those the user picked:
    - `history`: full browsing history into Cra's History database.
-   - `archive`: archived tabs past the newest 1,500 that Cra's import kept.
+   - `archive`: archived tabs Cra's import left out (past the newest 1,500 before Cra 1.0.1).
    - `cmdt`: Arc's Cmd-T memory (what the user picked for what they typed). Search picks only with
      `--include-search`, if the user asks.
    - `icons`: optional, cosmetic (shows on the History page only). Run it after `history`.
    - `habits`: Arc settings that differ from Cra's, one yes or no each.
+
+   On Cra 1.0.1 and later, Cra's own import already brings the Cmd-T memory, up to 10,000 archived
+   tabs and, with Settings ticked, all but two of the habits. `check` and the dry runs of `archive`,
+   `cmdt` and `habits` say so, and usually find little or nothing. Do not push those steps.
 
    For each step:
    1. Run the dry run (`<step> --json`). It changes nothing in Cra's folder.
@@ -165,5 +169,7 @@ any step.
 - Exit 3: the tool met a Cra version or file layout it does not know. It refuses on purpose. Show the
   message and point at the Issues page of the arc-to-cra repository. A useful report holds the output
   of `doctor` (counts and versions only), the command and its exit code.
+- Exit 3 from `archive` on Cra 1.0.1 or later, over Cra's cap: Cra's own import filled the archive,
+  and the older tabs do not fit. There is nothing to bring and nothing to report.
 - Exit 1 after a swap: the error has an `undo_command`. Show it, and ask before running it.
 - Never try to fix Cra's files by hand.

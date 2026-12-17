@@ -116,8 +116,8 @@ class Scrub(unittest.TestCase):
                 docs[rel] = f.read()
         readme, guide = docs["README.md"], docs[os.path.join("docs", "GUIDE.md")]
         skill = docs[os.path.join("skill", "arc2cra", "SKILL.md")]
-        for needle in ("Tested with Cra 0.1.71 and 1.0.0. Refuses safely on anything else. Updates are best effort; "
-                       "pull requests welcome.",
+        for needle in ("Tested with Cra 0.1.71, 1.0.0 and 1.0.1. Refuses safely on anything else. Updates are best "
+                       "effort; pull requests welcome.",
                        "not affiliated with The Browser Company or Cra",
                        "optional, cosmetic (shows on the History page only)",
                        "cp -R skill/arc2cra ~/.claude/skills/"):

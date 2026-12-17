@@ -3,10 +3,13 @@
     arc2cra habits [--yes NAMES] [--no NAMES] [--blocker cra|ublock|both] [--channel new|stable] [--go]
 
 Cra mirrors a dozen of Arc's switches (Peek, the Little Window hotkey, Tidy Tabs and other Max
-features), but its import does not read them. This reads your Arc preferences from the Arc copy and
-proposes only the switches where Arc held an explicit value that differs from Cra's now. Nothing is
-changed unless you answer it: --yes NAME to take Arc's value, --no NAME to keep Cra's. Names can
-be given comma-separated, and each flag more than once.
+features). Before 1.0.1 its import read none of them; from 1.0.1, with Settings ticked, it reads all
+but folder previews and ChatGPT in the Command Bar. This reads your Arc preferences from the Arc copy
+and proposes only the switches where Arc held an explicit value that differs from Cra's now. Nothing
+is changed unless you answer it: --yes NAME to take Arc's value, --no NAME to keep Cra's. Names can
+be given comma-separated, and each flag more than once. On Cra 1.0.1 and later, taking Arc's value
+for little_window_on_option_command_click also sets Cra's one-time mark for that switch, without which
+Cra 1.0.1 turns it on whatever settings.json holds.
 
 Two more choices need you, because Arc's data cannot answer them:
   --blocker   asked only when Cra's own ad blocking and uBlock Origin are both on. "ublock" turns
@@ -60,6 +63,9 @@ from .steps import Step, register
 NAMES = tuple(h[0] for h in estimates.HABITS)
 BLOCKER_CHOICES = ("cra", "ublock", "both")
 PREFS_NAME = CRA_PREFS_DOMAIN + ".plist"
+NEWER_IMPORT = ("Cra's own import brings all of these but folder_previews and chatgpt_in_command_bar from Cra 1.0.1, "
+                "with Settings ticked, so this step usually finds little else. A difference in the others may be a "
+                "change you made in Cra since; --no keeps it.")
 
 
 def name_list(text):
@@ -155,6 +161,7 @@ class HabitsStep(Step):
             raise Unsupported("Cra's settings.json is not in a state this tool covers (%s)" % e,
                               hint="This check has no override. " + versions.ISSUES_HINT)
         tx.gate.structural("Cra's settings.json", True)
+        newer = versions.cra_import_brings_more(tx.cra_version)
 
         # ---- habits
         rows, undecided, targets = [], [], collections.OrderedDict()
@@ -162,7 +169,7 @@ class HabitsStep(Step):
             if key in settings and not isinstance(settings[key], bool):
                 raise Unsupported("%s in settings.json is not on or off; this tool does not cover that" % key)
             arc_v = estimates.arc_habit_value(prefs, arc_keys)
-            cra_v = settings.get(key, default)
+            cra_v = estimates.cra_habit_value(settings, key, default, newer)
             differs = arc_v is not None and arc_v != cra_v
             answer = "yes" if name in yes else "no" if name in no else None
             if differs and answer is None:
@@ -171,13 +178,19 @@ class HabitsStep(Step):
                 targets[key] = arc_v
             rows.append(collections.OrderedDict([("name", name), ("cra_key", key), ("arc", arc_v), ("cra", cra_v),
                                                  ("differs", differs), ("answer", answer)]))
+        mark = estimates.LITTLE_WINDOW_MARK
+        if newer and estimates.LITTLE_WINDOW_KEY in targets and settings.get(mark) is not True:
+            if mark in settings and not isinstance(settings[mark], bool):
+                raise Unsupported("%s in settings.json is not on or off; this tool does not cover that" % mark)
+            targets[mark] = True      # else Cra 1.0.1 reads the switch as on, whatever the file holds
 
         # ---- ad blockers
         try:
             state = SP.blocker_state(settings)
         except SP.Refused as e:
             raise Unsupported("Cra's settings.json is not in a state this tool covers (%s)" % e)
-        ubo = UBO.check(cra.dir)
+        # From Cra 1.0.1 a tab container loads every Extensions folder a profile list names; so does an unknown Cra.
+        ubo = UBO.check(cra.dir, containers_join_lists=newer or tx.cra_version is None)
         ubo_on = bool(ubo["found"] and (ubo["enabled_in"] or ubo["no_entry_in"]))
         two = bool(state["built_in_lists_on"] and ubo_on)
         blocker = opts["blocker"]
@@ -223,7 +236,8 @@ class HabitsStep(Step):
             ("two_blockers", two), ("cra_blocker_on", state["cra_blocker_on"]), ("ublock_origin_on", ubo_on),
             ("ublock_origin_on_everywhere", bool(ubo["enabled_everywhere"])), ("blocker_choice", blocker),
             ("channel_now", channel_now), ("channel_read", usual), ("arc_custom_shortcuts", shortcuts),
-            ("settings_sync_state", os.path.isfile(os.path.join(cra.dir, "sync.json")))])
+            ("settings_sync_state", os.path.isfile(os.path.join(cra.dir, "sync.json"))),
+            ("cra_import_brings_it", newer)])
 
         if undecided:
             self._ask(tx, rows, undecided, two)
@@ -304,6 +318,11 @@ class HabitsStep(Step):
                                                                        r["answer"]))
         else:
             lines.append("No Arc setting differs from Cra's.")
+        if c.get("cra_import_brings_it"):
+            lines.append(NEWER_IMPORT)
+        if estimates.LITTLE_WINDOW_MARK in c["settings_keys"]:
+            lines.append("Also sets %s, so Cra keeps little_window_on_option_command_click as answered."
+                         % estimates.LITTLE_WINDOW_MARK)
         if c["two_blockers"]:
             lines.append("Ad blockers: both on; your choice: %s." % c["blocker_choice"])
             if c["blocker_choice"] == "cra":

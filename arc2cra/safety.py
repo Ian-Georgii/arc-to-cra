@@ -900,6 +900,8 @@ class Transaction(object):
         self.report = report
         self.gate = versions.Gate(allow_untested)
         self.cra_app = cra_app
+        #: Cra's app version, read in begin() (None when not found).
+        self.cra_version = None
         self.run = None
         self.backup = None
         self.inputs = collections.OrderedDict()
@@ -917,6 +919,7 @@ class Transaction(object):
         if not self.cra.exists():
             raise Unsupported("Cra's data folder was not found",
                               hint="Open Cra once and quit it, or pass --cra-dir.")
+        self.cra_version = versions.cra_app_version(self.ctx, self.cra_app)
         versions.check_cra_app(self.gate, self.ctx, self.cra_app)
         self.refuse_if_running()
         # Rule 6, for every step: a .corrupt file (Cra could not read a file and started it empty) or a
@@ -933,7 +936,7 @@ class Transaction(object):
             ("mode", "go" if self.go else "dry-run"), ("status", STATUS_STARTED),
             ("created_utc", utc_iso(self.ctx.now())), ("cra_dir", self.cra.dir),
             ("arc_copy", (self.arc.run_dir or self.arc.raw) if self.arc else None),
-            ("cra_app_version", versions.cra_app_version(self.ctx, self.cra_app)),
+            ("cra_app_version", self.cra_version),
             ("options", self.options)])
         self.save()
         return self.run
