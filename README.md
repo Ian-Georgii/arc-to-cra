@@ -1,10 +1,11 @@
 # arc-to-cra
 
-Cra's own Arc import brings your spaces, tabs, passwords, cookies, extensions, the addresses you
-typed and, since Cra 1.0.1, Arc's Cmd-T memory, up to 10,000 archived tabs and most of Arc's Peek,
-Little Window and Max switches. It still leaves out your full browsing history, the site icons for
-it and two Arc switches (folder previews, ChatGPT in the Command Bar). Older Cra versions also leave
-out the Cmd-T memory, the archive past 1,500 and the other switches.
+**Update, 18 Dec 2026:** you probably don't need this any more. The gaps arc2cra was built for, which I reported in [Cra issue #1726](https://github.com/VictorKildahl/cra/issues/1726), are now in Cra itself: Cra 1.0.1 brings Cmd-T memory, the full archive and most of Arc's switches (my pull requests), and Cra 1.0.2 brings every page in your history. Use Cra's own import. arc2cra is only for Cra 1.0.1 and older.
+
+Cra's own Arc import brings your spaces, tabs, passwords, cookies, extensions and the addresses you
+typed. Before Cra 1.0.2 it left out your full browsing history, and before Cra 1.0.1 also Arc's
+Cmd-T memory, the archived tabs past the newest 1,500 and a few Arc settings. It still leaves out the
+site icons for your history and two Arc switches (folder previews, ChatGPT in the Command Bar).
 
 `arc2cra` brings those into [Cra](https://github.com/VictorKildahl/cra), on your own Mac. It works
 on copies, never in place: every step is a dry run first, makes a full backup, and can be undone.

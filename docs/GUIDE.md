@@ -2,6 +2,12 @@
 
 The short version is in the [README](../README.md).
 
+**Cra 1.0.2 and later:** you probably don't need this tool. Cra 1.0.2's own import also brings your
+whole history, on top of the Cmd-T memory, archive and switches Cra 1.0.1 brings. Use Cra's own
+import: Import from Arc or Dia... in the Cra menu. On Cra 1.0.2 and later every writing step refuses
+(exit 3) and says so, and `doctor` and `check` print the same note. arc2cra is for Cra 1.0.1 and
+older.
+
 `arc2cra` moves the rest of your Arc data into [Cra](https://github.com/VictorKildahl/cra), on your
 own Mac.
 
@@ -175,6 +181,7 @@ It also reports:
 
 - on Cra 1.0.1 and later, that Cra's own import already brings what `archive`, `cmdt` and `habits`
   add, so those usually find little or nothing;
+- on Cra 1.0.2 and later, that Cra's own import brings everything, so there is no suggested order;
 - whether two ad blockers or two password managers are on at once;
 - site permissions, zoom levels and app approvals in Arc (counted, never moved);
 - whether Arc's hidden Chromium bookmarks are a one-day import you never used;
@@ -408,7 +415,7 @@ Arc is shutting down on 22 December 2026. Before then:
 
 | What | Tested | On anything else |
 |---|---|---|
-| Cra app | 0.1.71, 1.0.0 and 1.0.1 | refuses (exit 3); `--allow-untested-versions` goes on |
+| Cra app | 0.1.71, 1.0.0 and 1.0.1 | refuses (exit 3); `--allow-untested-versions` goes on. On 1.0.2 and later the refusal says Cra's own import brings everything |
 | Arc app | its last releases (Arc no longer changes) | recorded only; Arc's files are checked by their shape |
 | Chromium History schema (`meta` version) | 70 | refuses (exit 3); `--allow-untested-versions` goes on |
 | Chromium Favicons schema (`meta` version) | 9 | refuses (exit 3); `--allow-untested-versions` goes on |

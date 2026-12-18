@@ -12,7 +12,8 @@ It reports, with counts, booleans and versions only:
 - the coming auto-archive wave of imported Today tabs; this tool's earlier runs.
 
 Exit code: 4 if Cra or Arc runs; else 1 if something needs fixing first (a leftover file, a hot
-journal, a damaged copy); else 3 if Cra's version is not a tested one; else 0.
+journal, a damaged copy); else 3 if Cra's version is not a tested one; else 0. On Cra 1.0.2 and later,
+whose own import brings everything the steps add, it says so instead of the untested-version line.
 """
 
 import collections
@@ -25,7 +26,8 @@ from .errors import (Arc2CraError, EXIT_BROWSER_RUNNING, EXIT_CHECK_FAILED, EXIT
 from .readers import arc_import_recorded, auto_archive_wave, typed_addresses, wave_line
 from .safety import (GB, arc_state, cra_state, free_bytes, iter_runs, journal_state, leftovers, norm,
                      runs_root_for, wal_state)
-from .versions import TESTED_CRA_VERSIONS, chromium_version_of_copy, arc_app_version, read_app_version
+from .versions import (CRA_BRINGS_ALL, TESTED_CRA_VERSIONS, USE_CRA_IMPORT, chromium_version_of_copy, arc_app_version,
+                       cra_import_brings_all, read_app_version)
 
 CRA_FILES = collections.OrderedDict([
     ("History", ("profile", "History")), ("Favicons", ("profile", "Favicons")),
@@ -78,6 +80,7 @@ def run(ctx, args, report):
     c["app_version"] = version
     c["tested_versions"] = list(TESTED_CRA_VERSIONS)
     c["tested"] = version in TESTED_CRA_VERSIONS
+    c["import_brings_everything"] = cra_import_brings_all(version)
     st = cra_state(ctx, cra.dir)
     c.update(st.as_dict())
     c["data_folder_found"] = cra.exists()
@@ -89,6 +92,9 @@ def run(ctx, args, report):
     c["files"] = files
     if not app:
         report.say("Cra: app not found in the Applications folders.")
+        unsupported = True
+    elif not c["tested"] and c["import_brings_everything"]:
+        report.say("Cra %s: %s %s" % (version, CRA_BRINGS_ALL, USE_CRA_IMPORT))
         unsupported = True
     else:
         report.say("Cra %s: %s." % (version or "(version unreadable)",

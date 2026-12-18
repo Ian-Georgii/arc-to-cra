@@ -12,6 +12,8 @@ It prints counts only:
 - whether Cra's own import ran (typed addresses in history.json);
 - on Cra 1.0.1 and later, that its own import brings what archive, cmdt and habits add, so those
   usually find little or nothing;
+- on Cra 1.0.2 and later, that its own import brings everything, so this tool is usually not needed (and no
+  suggested order: the writing steps refuse there);
 - two ad blockers on at once, two password managers at once;
 - site permissions, zoom levels and app approvals in Arc and in Cra (counts by kind; never merged:
   a hand-edited Chromium Preferences file can reset a whole profile);
@@ -117,7 +119,11 @@ def run(ctx, args, report):
     report.say("Reading the Arc copy %s and Cra's data folder (read-only). Counts only."
                % (arc.name or "given with --arc-copy"))
     load_steps()
-    newer = versions.cra_import_brings_more(versions.cra_app_version(ctx, args.cra_app))
+    found = versions.cra_app_version(ctx, args.cra_app)
+    newer = versions.cra_import_brings_more(found)
+    everything = found not in versions.TESTED_CRA_VERSIONS and versions.cra_import_brings_all(found)
+    if everything:
+        report.say(versions.CRA_BRINGS_ALL + " " + versions.USE_CRA_IMPORT)
 
     # ---- Cra's own import first
     total, typed = typed_addresses(cra)
@@ -127,6 +133,7 @@ def run(ctx, args, report):
     imp["arc_recorded"] = recorded
     imp["ran"] = bool(recorded) or bool(typed)
     imp["brings_archive_cmdt_habits"] = newer
+    imp["brings_everything"] = everything
     if not imp["ran"]:
         report.warn("No sign that Cra's own Arc import ran. Run it first: it alone brings spaces, tabs, passwords "
                     "and cookies. Then run check again.")
@@ -187,7 +194,7 @@ def run(ctx, args, report):
 
     # ---- order
     order = []
-    for name in ORDER:
+    for name in ORDER if not everything else ():          # on Cra 1.0.2 and later every writing step refuses
         e = steps[name]
         if e.get("available") and e.get("work"):
             if newer and name == "archive" and not e.get("fits_under_cap"):
@@ -205,6 +212,8 @@ def run(ctx, args, report):
         missing = [n for n in order if n not in STEP_MODULES or get_step(n) is None]
         if missing:
             report.note("Not in this version yet: %s." % ", ".join(missing))
+    elif everything:
+        report.say("No steps to suggest on this Cra: its own import brings it all.")
     else:
         report.say("Nothing left to bring over.")
     report.say("After the next Cra update, run recheck.")

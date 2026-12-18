@@ -11,7 +11,7 @@ Run it from the folder you downloaded:
 Python standard library only. No network. Every write step is a dry run unless you add --go.
 """
 
-__version__ = "0.1.3"
+__version__ = "0.1.4"
 
 #: The name the tool uses in its own run folders and messages.
 TOOL_NAME = "arc2cra"

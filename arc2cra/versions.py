@@ -37,6 +37,17 @@ TESTED_CRA_VERSIONS = ("0.1.71", "1.0.0", "1.0.1")
 #: From this Cra version on, Cra's own Arc import brings what the archive, cmdt and habits steps add (see above).
 CRA_IMPORT_BRINGS_MORE = (1, 0, 1)
 
+#: From this Cra version on, Cra's own import also brings the other browser's whole history into the profile's Chromium
+#: history (Cra tag v1.0.2, commit d4698ab08, issue #1726). With what 1.0.1 brings, this tool is usually not needed: on these
+#: versions the Cra version gate refuses with CRA_BRINGS_ALL instead of its usual line, with the same exit code (3) and
+#: the same --allow-untested-versions override. Only plain dot-separated numbers count (see version_tuple), so a
+#: pre-release such as "1.0.2-beta" keeps the usual refusal.
+CRA_IMPORT_BRINGS_ALL = (1, 0, 2)
+CRA_BRINGS_ALL = ("Cra 1.0.2 and later bring your whole Arc history, Cmd-T memory, archive and switches in their own "
+                  "import, so arc2cra usually isn't needed.")
+#: The menu bar's Cra menu has it (CraCore AppMenu and KeyBindings "importData" at v1.0.2).
+USE_CRA_IMPORT = "Use Cra's own Import from Arc or Dia... (in the Cra menu) instead."
+
 #: Chromium's History database at Chrome 159: meta.version and the highest last_compatible_version.
 HISTORY_SCHEMA_VERSION = 70
 HISTORY_MAX_COMPATIBLE = 70
@@ -84,6 +95,13 @@ def cra_import_brings_more(version):
     (1.0.1 and later). False for an unknown version: the steps then keep their behaviour for older Cra."""
     t = version_tuple(version)
     return t is not None and t >= CRA_IMPORT_BRINGS_MORE
+
+
+def cra_import_brings_all(version):
+    """Whether this Cra's own import brings everything this tool adds (1.0.2 and later, plain numbers only).
+    False for an unknown, pre-release or odd version: the gate then refuses as for any untested version."""
+    t = version_tuple(version)
+    return t is not None and t >= CRA_IMPORT_BRINGS_ALL
 
 
 def arc_app_version(ctx, arc_copy=None):
@@ -145,7 +163,8 @@ class Gate(object):
         self.findings.append(collections.OrderedDict([("name", name), ("kind", INFO), ("found", value)]))
         return value
 
-    def advisory(self, name, found, known, label=None, known_text=None):
+    def advisory(self, name, found, known, label=None, known_text=None, refusal=None):
+        """refusal: (message, hint) to refuse with instead of the usual untested-version line."""
         known = list(known)
         ok = found in known
         known_text = known_text or ", ".join(str(k) for k in known)
@@ -153,6 +172,8 @@ class Gate(object):
                                      ("ok", ok), ("overridden", bool(not ok and self.allow_untested))])
         self.findings.append(f)
         if not ok and not self.allow_untested:
+            if refusal:
+                raise Unsupported(refusal[0], hint=refusal[1])
             what = label or name
             raise Unsupported("%s is %s, which this tool was not tested with (tested: %s). Nothing was changed."
                               % (what, "not found" if found is None else found, known_text),
@@ -176,8 +197,11 @@ class Gate(object):
 
 
 def check_cra_app(gate, ctx, cra_app=None):
-    """Advisory: the installed Cra's version is a tested one."""
-    return gate.advisory("cra_app_version", cra_app_version(ctx, cra_app), TESTED_CRA_VERSIONS, "Cra's version")
+    """Advisory: the installed Cra's version is a tested one. On Cra 1.0.2 and later the refusal says that Cra's own
+    import brings everything; the exit code and the override stay those of any untested version."""
+    found = cra_app_version(ctx, cra_app)
+    refusal = (CRA_BRINGS_ALL + " Nothing was changed.", USE_CRA_IMPORT) if cra_import_brings_all(found) else None
+    return gate.advisory("cra_app_version", found, TESTED_CRA_VERSIONS, "Cra's version", refusal=refusal)
 
 
 def check_history_meta(gate, con, label):

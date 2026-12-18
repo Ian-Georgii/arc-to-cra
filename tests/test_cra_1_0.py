@@ -77,7 +77,10 @@ class Versions(h.TempCase):
             with self.assertRaises(Unsupported) as cm:
                 V.check_cra_app(V.Gate(), ctx)
             self.assertEqual(cm.exception.exit_code, 3, version)
-            self.assertIn("0.1.71, 1.0.0, 1.0.1", cm.exception.message)
+            if version in ("1.0.2", "1.1.0"):       # Cra's own import brings it all: tests/test_cra_1_0_2.py
+                self.assertIn(V.CRA_BRINGS_ALL, cm.exception.message)
+            else:
+                self.assertIn("0.1.71, 1.0.0, 1.0.1", cm.exception.message)
 
     def test_same_engine_schemas(self):
         self.assertEqual((V.HISTORY_SCHEMA_VERSION, V.HISTORY_MAX_COMPATIBLE), (70, 70))

@@ -1,6 +1,6 @@
 ---
 name: arc2cra
-description: Guide a Mac user through moving the rest of their Arc browser data into Cra with the arc2cra command-line tool (full history, site icons and a few Arc settings; with Cra before 1.0.1 also archived tabs past 1,500 and Cmd-T memory). Use when someone has moved or is moving from Arc to Cra and asks what Cra's import missed, or wants their old history, archive or Cmd-T picks brought over. Shows counts only, asks before every change.
+description: Guide a Mac user through moving the rest of their Arc browser data into Cra with the arc2cra command-line tool (full history, site icons and a few Arc settings; with Cra before 1.0.1 also archived tabs past 1,500 and Cmd-T memory). Only for Cra 1.0.1 and older: from Cra 1.0.2 Cra's own import brings everything, and the tool is not needed. Use when someone has moved or is moving from Arc to Cra and asks what Cra's import missed, or wants their old history, archive or Cmd-T picks brought over. Shows counts only, asks before every change.
 ---
 
 # arc2cra: move the rest of your Arc data into Cra
@@ -19,6 +19,10 @@ search term, and neither must anything you say.
 
 ## When not to use
 
+- **Cra 1.0.2 or later.** Cra's own import brings the whole Arc history, Cmd-T memory, archive and
+  switches, so the tool usually isn't needed. Every writing step refuses there (exit 3) and `doctor` and
+  `check` say so. Stop, tell the user, and point them to Cra's own import: Import from Arc or Dia...
+  in the Cra menu. Do not suggest or add `--allow-untested-versions`.
 - Any other pair of browsers, or Windows or Linux.
 - The user has not run Cra's own Arc import yet. Send them there first: in Cra, Settings, Import
   from another browser, Arc. It brings passwords, cookies, extensions, spaces and tabs, and this
@@ -97,7 +101,9 @@ leftover lock file, its hint says what to do: the user starts Cra and quits it.
 ## Step order
 
 1. **doctor.** Versions, running browsers, folders, disk space, leftovers. Read-only. Go on only when
-   it exits 0. Exit 3 means Cra's version is not one the tool was tested with: stop and explain.
+   it exits 0. Exit 3 means Cra's version is not one the tool was tested with: stop and explain. If
+   `cra.import_brings_everything` is true (Cra 1.0.2 or later), stop for good: show its line and send
+   the user to Cra's own import (Import from Arc or Dia... in the Cra menu).
 2. **Cra's own Arc import.** `doctor` says whether it ran. If not, stop here and send the user to it.
 3. **copy** (Arc quit). Makes a dated, read-only copy of Arc's data under `~/Downloads/arc-export`.
    Every other step reads the copy, never Arc itself. Skip it if `doctor` already lists a recent copy
@@ -166,6 +172,9 @@ any step.
 ## Problems
 
 - Exit 2: show the message and hint. Usually Cra or Arc left something behind; the hint says what.
+- Exit 3 on Cra 1.0.2 or later, with "arc2cra usually isn't needed" in the message: Cra's own import brings
+  everything. Stop, show the message and its "What to do" line, and send the user to Cra's own import.
+  Nothing to report, and no `--allow-untested-versions`.
 - Exit 3: the tool met a Cra version or file layout it does not know. It refuses on purpose. Show the
   message and point at the Issues page of the arc-to-cra repository. A useful report holds the output
   of `doctor` (counts and versions only), the command and its exit code.
